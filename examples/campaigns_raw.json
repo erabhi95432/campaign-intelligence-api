@@ -1,0 +1,36 @@
+{
+  "campaigns": [
+    {
+      "campaign_name": "Aster Spring Routine",
+      "channel": "Meta paid social",
+      "campaign_goal": "new customer reach",
+      "spend": "$4,200",
+      "impressions": "184000",
+      "clicks": "3,120",
+      "conversions": "81",
+      "notes": "Source export uses formatted number strings"
+    },
+    {
+      "campaign": "Oak Renewal Flow",
+      "medium": "e-mail",
+      "objective": "repeat purchase",
+      "sent": "25000",
+      "orders": "missing",
+      "revenue": null
+    },
+    {
+      "name": "Brand search",
+      "platform": "Google Ads / Search",
+      "goal": "conversion",
+      "cost": "not reported",
+      "clicks": 0
+    },
+    {
+      "campaign_name": "SMS replenishment",
+      "channel": "text message",
+      "objective": "retention",
+      "delivered": 8200,
+      "click_through_rate": "4.1%"
+    }
+  ]
+}
