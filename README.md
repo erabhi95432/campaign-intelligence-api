@@ -106,6 +106,7 @@ demo, set `XAI_API_KEY` and use the sample request above.
 - [Architecture and data flow](docs/architecture.md)
 - [API reference](docs/api.md)
 - [Operations and troubleshooting](docs/operations.md)
+- [Full project structure guide](docs/project-structure.md)
 - [Team walkthrough and design choices](docs/team-walkthrough.md)
 
 ## Scope and next production steps
