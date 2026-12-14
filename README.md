@@ -13,6 +13,7 @@ each one into a strict typed result, stores successes and failures, and provides
 - PostgreSQL schema and Alembic migration for campaigns, batches, and failed rows.
 - Optional `X-API-Key` protection (mandatory along with the Grok key in production mode).
 - Liveness/readiness endpoints, Docker Compose, offline tests, and Ruff linting.
+- Import-ready Postman collection and local environment for endpoint testing.
 - Team-facing architecture, API, operations, and walkthrough documents in [`docs/`](docs/).
 
 This is intentionally a focused backend, not a frontend or an autonomous multi-agent system. The
@@ -203,6 +204,7 @@ demo, set `XAI_API_KEY` and use the sample request above.
 - [API reference](docs/api.md)
 - [Operations and troubleshooting](docs/operations.md)
 - [Full project structure guide](docs/project-structure.md)
+- [Postman collection and testing guide](docs/postman.md)
 - [Team walkthrough and design choices](docs/team-walkthrough.md)
 
 ## Conclusion

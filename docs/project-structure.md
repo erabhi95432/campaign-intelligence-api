@@ -44,6 +44,9 @@ croftInterview/
 │   ├── script.py.mako
 │   └── versions/
 │       └── 0001_campaign_storage.py
+├── postman/
+│   ├── Campaign-Intelligence-Local.postman_collection.json
+│   └── Campaign-Intelligence-Local.postman_environment.json
 └── tests/
     ├── conftest.py
     └── test_campaigns.py
@@ -133,6 +136,14 @@ are reviewable and repeatable.
 - `docs/operations.md`: settings, commands, troubleshooting, and deployment notes.
 - `docs/team-walkthrough.md`: a short explanation and design choices for a live team discussion.
 - `docs/project-structure.md`: this file.
+- `docs/postman.md`: importing and running the Postman API collection.
+
+## Postman assets
+
+- `postman/Campaign-Intelligence-Local.postman_collection.json`: ready-to-import endpoint requests
+  with response checks and automatic capture of a successful campaign ID.
+- `postman/Campaign-Intelligence-Local.postman_environment.json`: local base URL, optional API key,
+  and campaign ID variables. The API key value is intentionally empty.
 
 ## Explain one request end to end
 

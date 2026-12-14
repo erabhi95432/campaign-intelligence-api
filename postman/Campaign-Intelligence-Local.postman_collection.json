@@ -1,0 +1,292 @@
+{
+  "info": {
+    "_postman_id": "62c48f6d-55cb-422c-b3e3-bae687ab0c18",
+    "name": "Campaign Intelligence API - Local",
+    "description": "Local FastAPI campaign ingestion and retrieval requests. Run Health, Readiness, Ingest, List, then Get campaign.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "X-API-Key",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{apiKey}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. Health - liveness",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health/live"
+        },
+        "description": "Confirms the API process is running. Does not require the database."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('API is live (HTTP 200)', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Response reports live status', function () {",
+              "  pm.expect(pm.response.json().status).to.eql('live');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Health - database readiness",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health/ready"
+        },
+        "description": "Checks that the API can execute a query against PostgreSQL."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Database is ready (HTTP 200)', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Response reports connected database', function () {",
+              "  pm.expect(pm.response.json().database).to.eql('connected');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Campaigns - ingest sample rows",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"campaigns\": [\n    {\n      \"campaign_name\": \"Postman Aster Spring Demo\",\n      \"channel\": \"Meta paid social\",\n      \"campaign_goal\": \"new customer awareness\",\n      \"spend\": \"$900\",\n      \"impressions\": \"42000\",\n      \"clicks\": \"840\",\n      \"conversions\": \"21\",\n      \"notes\": \"Postman sample row; spreadsheet-style values\"\n    },\n    {\n      \"campaign_name\": \"Postman Oak Renewal Demo\",\n      \"medium\": \"e-mail\",\n      \"objective\": \"repeat purchase\",\n      \"sent\": \"12000\",\n      \"orders\": \"missing\",\n      \"revenue\": null\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/campaigns/ingest"
+        },
+        "description": "Sends two sample campaigns to Grok. This makes a live provider request. Re-running the identical body should return skipped rows (idempotency)."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Ingest request processed (HTTP 200)', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const report = pm.response.json();",
+              "pm.test('Batch counts match submitted rows', function () {",
+              "  pm.expect(report.received_count).to.eql(2);",
+              "  pm.expect(report.succeeded_count + report.failed_count + report.skipped_count).to.eql(report.received_count);",
+              "});",
+              "const successfulRow = (report.results || []).find(function (row) { return row.status === 'succeeded' && row.campaign_id; });",
+              "if (successfulRow) {",
+              "  pm.environment.set('campaignId', successfulRow.campaign_id);",
+              "  console.log('Saved campaignId for the Get campaign request.');",
+              "}",
+              "pm.test('At least one row was stored', function () {",
+              "  pm.expect(report.succeeded_count + report.skipped_count).to.be.above(0, 'Inspect results and API logs if all rows failed.');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Campaigns - list all",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/campaigns?limit=20&offset=0",
+          "query": [
+            {
+              "key": "limit",
+              "value": "20"
+            },
+            {
+              "key": "offset",
+              "value": "0"
+            }
+          ]
+        },
+        "description": "Lists the newest enriched campaigns. Change the query parameters to paginate."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Campaign list returned (HTTP 200)', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('List has the expected response shape', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.items).to.be.an('array');",
+              "  pm.expect(body.total).to.be.a('number');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Campaigns - filter by channel and score",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/campaigns?channel=paid_social&min_health_score=50&limit=20&offset=0",
+          "query": [
+            {
+              "key": "channel",
+              "value": "paid_social"
+            },
+            {
+              "key": "min_health_score",
+              "value": "50"
+            },
+            {
+              "key": "limit",
+              "value": "20"
+            },
+            {
+              "key": "offset",
+              "value": "0"
+            }
+          ]
+        },
+        "description": "Example filtered read. Valid channels: paid_social, search, display, email, sms, video, affiliate, other."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Filtered campaign list returned (HTTP 200)', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Every returned item meets filters', function () {",
+              "  pm.response.json().items.forEach(function (item) {",
+              "    pm.expect(item.normalized_channel).to.eql('paid_social');",
+              "    pm.expect(item.health_score).to.be.at.least(50);",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Campaigns - get one by ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/campaigns/{{campaignId}}"
+        },
+        "description": "Uses campaignId saved automatically by the Ingest request. Run Ingest first."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Campaign detail returned (HTTP 200)', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Detail includes normalized enrichment', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.id).to.eql(pm.environment.get('campaignId'));",
+              "  pm.expect(body.normalized_channel).to.be.a('string');",
+              "  pm.expect(body.objective).to.be.a('string');",
+              "  pm.expect(body.health_score).to.be.within(0, 100);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. OpenAPI schema",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/openapi.json"
+        },
+        "description": "Returns the generated OpenAPI schema for tools and client generation."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('OpenAPI schema is available (HTTP 200)', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Schema describes the campaigns API', function () {",
+              "  pm.expect(pm.response.json().paths).to.have.property('/campaigns/ingest');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "apiKey",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
